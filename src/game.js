@@ -16,6 +16,7 @@ const DEFAULT_STATE = {
   torches: 2,
   completedBiomes: [],
   discoveredFacts: [], // { biome, fact }
+  questionStats: {}, // { [key]: { seen, correct, wrong, streak, lastSeen } }
 };
 
 let state = loadState();
@@ -75,6 +76,86 @@ function recordFact(biomeName, fact) {
 }
 
 // ==========================================
+// SMART SPACED REPETITION TRACKING
+// ==========================================
+function getQuestionKey(biomeId, qObj) {
+  return `${biomeId}::${qObj.q}`;
+}
+
+function getQuestionStat(biomeId, qObj) {
+  return state.questionStats[getQuestionKey(biomeId, qObj)] || {
+    seen: 0,
+    correct: 0,
+    wrong: 0,
+    streak: 0,
+    lastSeen: 0,
+  };
+}
+
+function getQuestionStatus(biomeId, qObj) {
+  const s = getQuestionStat(biomeId, qObj);
+  if (s.seen === 0) return 'new';
+  if (s.wrong > 0 && s.streak === 0) return 'rematch';
+  if (s.streak >= 2) return 'mastered';
+  return 'learning';
+}
+
+function recordQuestionAttempt(biomeId, qObj, isCorrect) {
+  const key = getQuestionKey(biomeId, qObj);
+  const prev = getQuestionStat(biomeId, qObj);
+  state.questionStats[key] = {
+    seen: prev.seen + 1,
+    correct: prev.correct + (isCorrect ? 1 : 0),
+    wrong: prev.wrong + (isCorrect ? 0 : 1),
+    streak: isCorrect ? prev.streak + 1 : 0,
+    lastSeen: Date.now(),
+  };
+}
+
+function getBiomeMastery(biome) {
+  let mastered = 0;
+  let rematch = 0;
+  biome.questions.forEach((q) => {
+    const status = getQuestionStatus(biome.id, q);
+    if (status === 'mastered') mastered += 1;
+    else if (status === 'rematch') rematch += 1;
+  });
+  return { total: biome.questions.length, mastered, rematch };
+}
+
+function buildSmartQueue(biome, excludeKey = null) {
+  const rematch = [];
+  const unseen = [];
+  const learning = [];
+  const mastered = [];
+
+  biome.questions.forEach((q) => {
+    const status = getQuestionStatus(biome.id, q);
+    if (status === 'rematch') rematch.push(q);
+    else if (status === 'new') unseen.push(q);
+    else if (status === 'learning') learning.push(q);
+    else mastered.push(q);
+  });
+
+  // Sort mastered by oldest reviewed first so spaced repetition resurfaces older facts
+  mastered.sort((a, b) => getQuestionStat(biome.id, a).lastSeen - getQuestionStat(biome.id, b).lastSeen);
+
+  const ordered = [
+    ...shuffle(rematch),
+    ...shuffle(unseen),
+    ...shuffle(learning),
+    ...mastered,
+  ];
+
+  // Avoid immediately repeating the exact same question when refilling the queue
+  if (excludeKey && ordered.length > 1 && getQuestionKey(biome.id, ordered[0]) === excludeKey) {
+    const first = ordered.shift();
+    ordered.push(first);
+  }
+  return ordered;
+}
+
+// ==========================================
 // RENDER HUD & WORLD MAP
 // ==========================================
 function renderHUD() {
@@ -113,12 +194,22 @@ function renderMap() {
         ? '⚔️ Play!'
         : '🔒 Locked';
 
+    const mastery = getBiomeMastery(biome);
+    const masteryPct = Math.round((mastery.mastered / mastery.total) * 100);
+
     card.innerHTML = `
       <div class="biome-header">
         <div class="biome-title">${biome.icon} ${biome.name}</div>
         <div class="biome-badge">${statusBadge}</div>
       </div>
       <div class="biome-topic">Science Topic: ${biome.topic}</div>
+      <div class="biome-mastery">
+        <span>🧠 ${mastery.mastered}/${mastery.total} Mastered</span>
+        <span>${mastery.rematch > 0 ? `🔄 ${mastery.rematch} Rematch` : masteryPct === 100 ? '🏆 100%' : `${masteryPct}%`}</span>
+      </div>
+      <div class="biome-mastery-bar">
+        <div class="biome-mastery-fill" style="width: ${masteryPct}%"></div>
+      </div>
       <div class="biome-footer">
         <span>Boss: ${biome.monsters[biome.monsters.length - 1].name}</span>
         <span>💎 +${biome.rewardEmeralds}</span>
@@ -168,8 +259,9 @@ function startBiome(biomeId) {
     monsterHp: biome.monsters[0].hp,
     monsterMaxHp: biome.monsters[0].hp,
     streak: 0,
-    questionQueue: shuffle(biome.questions),
+    questionQueue: buildSmartQueue(biome),
     currentQuestion: null,
+    currentStatus: 'new',
     answered: false,
     usedTorchThisTurn: false,
     earnedEmeralds: 0,
@@ -236,15 +328,35 @@ function updateBattleStats() {
 
 function nextQuestion() {
   if (battle.questionQueue.length === 0) {
-    battle.questionQueue = shuffle(battle.biome.questions);
+    const prevKey = battle.currentQuestion
+      ? getQuestionKey(battle.biome.id, battle.currentQuestion)
+      : null;
+    battle.questionQueue = buildSmartQueue(battle.biome, prevKey);
   }
-  battle.currentQuestion = battle.questionQueue.pop();
+  battle.currentQuestion = battle.questionQueue.shift();
+  battle.currentStatus = getQuestionStatus(battle.biome.id, battle.currentQuestion);
   battle.answered = false;
   battle.usedTorchThisTurn = false;
 
   $('fact-panel').classList.add('hidden');
   $('question-panel').classList.remove('hidden');
   $('question-topic').textContent = `${battle.biome.icon} ${battle.biome.topic}`;
+
+  const statusEl = $('question-status');
+  statusEl.className = 'question-status-pill';
+  if (battle.currentStatus === 'rematch') {
+    statusEl.textContent = '🔄 REMATCH (+2 💎)';
+    statusEl.classList.add('status-rematch');
+  } else if (battle.currentStatus === 'learning') {
+    statusEl.textContent = '⚡ 1 MORE TO MASTER';
+    statusEl.classList.add('status-learning');
+  } else if (battle.currentStatus === 'mastered') {
+    statusEl.textContent = '⭐ MASTERED REVIEW';
+    statusEl.classList.add('status-mastered');
+  } else {
+    statusEl.textContent = '✨ NEW QUESTION';
+  }
+
   $('question-text').textContent = battle.currentQuestion.q;
 
   const grid = $('answers-grid');
@@ -315,6 +427,9 @@ function handleAnswer(selectedIndex) {
     else if (idx === selectedIndex && !isCorrect) btn.classList.add('wrong');
   });
 
+  const wasRematch = battle.currentStatus === 'rematch';
+  recordQuestionAttempt(battle.biome.id, q, isCorrect);
+  const justMastered = isCorrect && getQuestionStatus(battle.biome.id, q) === 'mastered' && battle.currentStatus !== 'mastered';
   recordFact(battle.biome.name, q.fact);
 
   const heroSprite = $('battle-hero-sprite');
@@ -330,7 +445,8 @@ function handleAnswer(selectedIndex) {
     const dmg = isCrit ? sword.dmg * 2 : sword.dmg;
 
     battle.monsterHp -= dmg;
-    battle.earnedEmeralds += isCrit ? 6 : 4;
+    const rematchBonus = wasRematch ? 2 : 0;
+    battle.earnedEmeralds += (isCrit ? 6 : 4) + rematchBonus;
     battle.earnedXP += isCrit ? 14 : 10;
 
     triggerAnim(heroSprite, 'anim-attack-right');
@@ -345,13 +461,18 @@ function handleAnswer(selectedIndex) {
       audio.playHit();
       spawnParticles('monster', '#4ade80', 10);
       spawnFloatingText('monster', `-${dmg} HP`);
-      $('battle-callout').textContent = '⚔️ NICE HIT!';
+      $('battle-callout').textContent = wasRematch ? '🔄 REMATCH WON!' : '⚔️ NICE HIT!';
     }
 
     factPanel.classList.remove('wrong-fact');
+    const extraTag = justMastered
+      ? ' • ⭐ MASTERED!'
+      : wasRematch
+        ? ' • 🔄 REMATCH BONUS +2 💎!'
+        : '';
     $('fact-header').textContent = isCrit
-      ? `💥 CRITICAL HIT (-${dmg} HP)! Science Fact:`
-      : `⚔️ DIRECT HIT (-${dmg} HP)! Science Fact:`;
+      ? `💥 CRITICAL HIT (-${dmg} HP)${extraTag}`
+      : `⚔️ DIRECT HIT (-${dmg} HP)${extraTag}`;
   } else {
     battle.streak = 0;
     const monster = battle.biome.monsters[battle.stageIndex];
@@ -602,7 +723,9 @@ function createForgeGroup(title, items, mapItem) {
 // SCIENCE FACT JOURNAL MODAL
 // ==========================================
 function renderJournal() {
-  $('journal-count').textContent = `${state.discoveredFacts.length} Discovered`;
+  const totalQuestions = BIOMES.reduce((sum, b) => sum + b.questions.length, 0);
+  const totalMastered = BIOMES.reduce((sum, b) => sum + getBiomeMastery(b).mastered, 0);
+  $('journal-count').textContent = `🧠 ${totalMastered}/${totalQuestions} Mastered • ${state.discoveredFacts.length} Facts`;
   const list = $('journal-list');
   list.innerHTML = '';
 
