@@ -176,15 +176,16 @@ body {
 }
 
 .hero-banner-avatar {
-  width: 108px;
-  height: 108px;
-  background: radial-gradient(circle, #fef3c7 0%, #fde68a 70%, #d97706 100%);
+  width: 128px;
+  height: 128px;
+  background: radial-gradient(circle, #fef9c3 0%, #fde68a 65%, #d97706 100%);
   border: 3px solid #111;
   border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
   box-shadow: 0 4px 0 #111;
+  padding: 4px;
 }
 
 .char-toggle-btn {
@@ -393,7 +394,7 @@ body {
 /* ARENA */
 .arena {
   position: relative;
-  height: 225px;
+  height: 268px;
   border-radius: 14px;
   border: 4px solid #3d485c;
   overflow: hidden;
@@ -434,16 +435,17 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 170px;
+  width: 190px;
 }
 
 .sprite-stage {
-  width: 126px;
-  height: 126px;
+  width: 156px;
+  height: 156px;
   display: flex;
   align-items: center;
   justify-content: center;
   transform-origin: bottom center;
+  filter: drop-shadow(0 5px 4px rgba(0, 0, 0, 0.45));
   animation: rubberBounce 1.15s ease-in-out infinite;
 }
 
@@ -974,14 +976,14 @@ body {
   }
   .arena {
     padding: 12px 10px 14px;
-    height: 205px;
+    height: 232px;
   }
   .combatant {
-    width: 126px;
+    width: 144px;
   }
   .sprite-stage {
-    width: 90px;
-    height: 90px;
+    width: 118px;
+    height: 118px;
   }
   .vs-center {
     display: none;

@@ -135,13 +135,13 @@ export const BIOMES = [
       {
         name: 'Ribby',
         hp: 4,
-        shape: 'frog_boxer',
+        shape: 'frog_ribby',
         colors: { primary: '#22c55e', secondary: '#15803d', accent: '#dc2626', eye: '#111', boss: false },
       },
       {
         name: 'Croaks',
         hp: 4,
-        shape: 'frog_boxer',
+        shape: 'frog_croaks',
         colors: { primary: '#16a34a', secondary: '#14532d', accent: '#eab308', eye: '#111', boss: false },
       },
       {
