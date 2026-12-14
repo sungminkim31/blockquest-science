@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BlockQuest Science — Mine, Craft &amp; Battle!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top HUD Bar -->
+    <header class="hud">
+      <div class="hud-left">
+        <span class="game-logo" id="btn-home" title="World Map">⛏️ BLOCKQUEST</span>
+        <div class="hud-badge level-badge" title="Hero Level">
+          <span>LVL</span> <strong id="hud-level">1</strong>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="xp-bar-wrap" title="Experience Points">
+          <div class="xp-bar-fill" id="hud-xp-fill"></div>
+          <span class="xp-bar-text" id="hud-xp-text">0 / 50 XP</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-badge emerald-badge" title="Emeralds">
+          💎 <strong id="hud-emeralds">0</strong>
+        </div>
+        <button class="icon-btn" id="btn-forge" title="Crafting Forge">🔨 Forge</button>
+        <button class="icon-btn" id="btn-journal" title="Science Fact Book">📘 Facts</button>
+        <button class="icon-btn square-btn" id="btn-sound" title="Toggle Sound">🔊</button>
+      </div>
+    </header>
+
+    <!-- SCREEN 1: WORLD MAP / HOME -->
+    <main id="screen-map" class="screen active">
+      <section class="hero-banner">
+        <div class="hero-banner-avatar" id="map-hero-sprite"></div>
+        <div class="hero-banner-info">
+          <h1>BlockQuest Science</h1>
+          <p class="subtitle">Answer cool science questions to swing your sword, craft diamond gear, and defeat blocky bosses!</p>
+          <div class="hero-gear-pills">
+            <span class="gear-pill" id="map-sword-label">🗡️ Wood Sword (1 DMG)</span>
+            <span class="gear-pill" id="map-armor-label">🛡️ Tunic (5 HP)</span>
+            <span class="gear-pill" id="map-potions-label">🧪 1 Potion</span>
+            <span class="gear-pill" id="map-torches-label">🔥 2 Torch Hints</span>
+          </div>
+        </div>
+      </section>
+
+      <h2 class="section-title">Choose Your World</h2>
+      <div class="biome-grid" id="biome-grid">
+        <!-- Biome cards injected by JS -->
+      </div>
+    </main>
+
+    <!-- SCREEN 2: BATTLE ARENA -->
+    <main id="screen-battle" class="screen">
+      <div class="battle-top-bar">
+        <button class="pixel-btn small-btn gray-btn" id="btn-retreat">⬅ Map</button>
+        <div class="stage-indicator" id="battle-stage-label">Emerald Forest — Stage 1 / 4</div>
+        <div class="combo-pill" id="combo-pill">🔥 Streak: 0</div>
+      </div>
+
+      <!-- Visual Arena -->
+      <div class="arena" id="battle-arena">
+        <div class="arena-sky"></div>
+        <div class="arena-ground"></div>
+        <div class="fx-layer" id="fx-layer"></div>
+
+        <!-- Hero Side -->
+        <div class="combatant hero-side">
+          <div class="hp-hearts" id="hero-hearts"></div>
+          <div class="sprite-stage" id="battle-hero-sprite"></div>
+          <div class="combatant-name" id="battle-hero-name">Hero (Lv 1)</div>
+        </div>
+
+        <!-- VS / Action Banner -->
+        <div class="vs-center">
+          <div class="battle-callout" id="battle-callout">READY!</div>
+        </div>
+
+        <!-- Monster Side -->
+        <div class="combatant monster-side">
+          <div class="monster-hp-wrap">
+            <div class="monster-hp-fill" id="monster-hp-fill"></div>
+            <span class="monster-hp-text" id="monster-hp-text">3 / 3 HP</span>
+          </div>
+          <div class="sprite-stage" id="battle-monster-sprite"></div>
+          <div class="combatant-name" id="battle-monster-name">Slime Cube</div>
+        </div>
+      </div>
+
+      <!-- Battle Items Bar -->
+      <div class="battle-tools">
+        <button class="pixel-btn small-btn green-btn" id="btn-use-potion">
+          🧪 Heal Potion (<span id="battle-potion-count">1</span>)
+        </button>
+        <button class="pixel-btn small-btn amber-btn" id="btn-use-torch">
+          🔥 Torch Hint 50/50 (<span id="battle-torch-count">2</span>)
+        </button>
+      </div>
+
+      <!-- Question Panel -->
+      <section class="question-panel" id="question-panel">
+        <div class="question-topic" id="question-topic">🌿 Animals &amp; Nature</div>
+        <div class="question-text" id="question-text">Loading question...</div>
+        <div class="answers-grid" id="answers-grid">
+          <!-- 4 answer buttons injected by JS -->
+        </div>
+      </section>
+
+      <!-- Feedback / Fun Fact Banner -->
+      <section class="fact-panel hidden" id="fact-panel">
+        <div class="fact-header" id="fact-header">⚔️ DIRECT HIT!</div>
+        <p class="fact-text" id="fact-text">Fun science fact goes here.</p>
+        <button class="pixel-btn primary-btn" id="btn-next-turn">Next Turn ➜</button>
+      </section>
+    </main>
+
+    <!-- MODAL: CRAFTING FORGE -->
+    <div class="modal-backdrop hidden" id="modal-forge">
+      <div class="modal-box">
+        <div class="modal-header">
+          <h2>🔨 Crafting Forge</h2>
+          <div class="modal-emeralds">💎 <span id="forge-emeralds">0</span></div>
+          <button class="pixel-btn small-btn red-btn" id="close-forge">✕</button>
+        </div>
+        <p class="modal-desc">Spend Emeralds to craft stronger swords, tougher armor, and battle gear!</p>
+        <div class="forge-sections" id="forge-sections">
+          <!-- Forge items injected by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: SCIENCE FACT JOURNAL -->
+    <div class="modal-backdrop hidden" id="modal-journal">
+      <div class="modal-box">
+        <div class="modal-header">
+          <h2>📘 Science Fact Book</h2>
+          <span class="journal-count" id="journal-count">0 Discovered</span>
+          <button class="pixel-btn small-btn red-btn" id="close-journal">✕</button>
+        </div>
+        <p class="modal-desc">Cool science facts you unlocked during your quests!</p>
+        <div class="journal-list" id="journal-list">
+          <!-- Unlocked facts injected by JS -->
+        </div>
+        <div class="modal-footer">
+          <button class="pixel-btn small-btn gray-btn" id="btn-reset-save">Reset Progress</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: VICTORY / DEFEAT -->
+    <div class="modal-backdrop hidden" id="modal-result">
+      <div class="modal-box result-box">
+        <div class="result-icon" id="result-icon">🏆</div>
+        <h2 id="result-title">Biome Conquered!</h2>
+        <p id="result-subtitle">You defeated the boss!</p>
+        <div class="result-rewards" id="result-rewards"></div>
+        <div class="result-actions">
+          <button class="pixel-btn primary-btn" id="btn-result-map">World Map</button>
+          <button class="pixel-btn amber-btn" id="btn-result-retry">Play Again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/game.js"></script>
+</body>
+</html>
