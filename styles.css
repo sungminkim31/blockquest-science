@@ -167,16 +167,37 @@ body {
   box-shadow: 0 6px 0 #0d121a;
 }
 
-.hero-banner-avatar {
-  width: 96px;
-  height: 96px;
+.hero-banner-avatar-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   flex-shrink: 0;
-  background: #141c27;
-  border: 3px solid #4d6280;
-  border-radius: 12px;
+}
+
+.hero-banner-avatar {
+  width: 108px;
+  height: 108px;
+  background: radial-gradient(circle, #fef3c7 0%, #fde68a 70%, #d97706 100%);
+  border: 3px solid #111;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 4px 0 #111;
+}
+
+.char-toggle-btn {
+  font-size: 0.76rem;
+  padding: 6px 10px;
+  background: #2563eb;
+  border-color: #93c5fd;
+  white-space: nowrap;
+}
+
+.char-toggle-btn.is-mugman {
+  background: #dc2626;
+  border-color: #fca5a5;
 }
 
 .hero-banner-info h1 {
@@ -417,16 +438,17 @@ body {
 }
 
 .sprite-stage {
-  width: 112px;
-  height: 112px;
+  width: 126px;
+  height: 126px;
   display: flex;
   align-items: center;
   justify-content: center;
-  animation: bob 1.8s ease-in-out infinite;
+  transform-origin: bottom center;
+  animation: rubberBounce 1.15s ease-in-out infinite;
 }
 
 .monster-side .sprite-stage {
-  animation-delay: 0.5s;
+  animation-delay: 0.35s;
 }
 
 .combatant-name {
@@ -833,9 +855,34 @@ body {
 }
 
 /* ANIMATIONS & FX */
-@keyframes bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
+@keyframes rubberBounce {
+  0%, 100% { transform: translateY(0) scaleX(1.03) scaleY(0.96); }
+  50% { transform: translateY(-7px) scaleX(0.96) scaleY(1.05); }
+}
+
+.shot-blast {
+  position: absolute;
+  left: 24%;
+  top: 48%;
+  width: 26px;
+  height: 14px;
+  border-radius: 999px;
+  border: 2.5px solid #111;
+  box-shadow: 0 0 14px currentColor;
+  pointer-events: none;
+  animation: shootBlast 0.34s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+
+.shot-blast.ex-blast {
+  width: 44px;
+  height: 24px;
+  box-shadow: 0 0 24px #fde047, 0 0 12px currentColor;
+}
+
+@keyframes shootBlast {
+  0% { transform: translateX(0) scale(0.7); opacity: 1; }
+  85% { transform: translateX(46vw) scale(1.15); opacity: 1; }
+  100% { transform: translateX(52vw) scale(1.5); opacity: 0; }
 }
 
 @keyframes pulse {

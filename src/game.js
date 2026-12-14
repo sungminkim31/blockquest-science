@@ -8,6 +8,7 @@ const DEFAULT_STATE = {
   level: 1,
   xp: 0,
   emeralds: 10,
+  heroCharacter: 'cuphead', // 'cuphead' | 'mugman'
   swordId: 'wood',
   ownedSwords: ['wood'],
   armorId: 'tunic',
@@ -170,12 +171,17 @@ function renderHUD() {
 function renderMap() {
   const sword = getSword();
   const armor = getArmor();
+  const isMugman = state.heroCharacter === 'mugman';
 
-  $('map-hero-sprite').innerHTML = renderHeroSVG(sword.color, armor.color, armor.helmet);
+  $('map-hero-sprite').innerHTML = renderHeroSVG(sword.color, armor.color, isMugman);
+  const toggleBtn = $('btn-switch-hero');
+  toggleBtn.textContent = isMugman ? 'Switch to Cuphead 🔴' : 'Switch to Mugman 🔵';
+  toggleBtn.classList.toggle('is-mugman', isMugman);
+
   $('map-sword-label').textContent = `${sword.emoji} ${sword.name} (${sword.dmg} DMG)`;
   $('map-armor-label').textContent = `${armor.emoji} ${armor.name} (${armor.maxHp} HP)`;
-  $('map-potions-label').textContent = `🧪 ${state.potions} Potion${state.potions === 1 ? '' : 's'}`;
-  $('map-torches-label').textContent = `🔥 ${state.torches} Torch Hint${state.torches === 1 ? '' : 's'}`;
+  $('map-potions-label').textContent = `🥛 ${state.potions} Milk Refill${state.potions === 1 ? '' : 's'}`;
+  $('map-torches-label').textContent = `🩷 ${state.torches} Parry Hint${state.torches === 1 ? '' : 's'}`;
 
   const grid = $('biome-grid');
   grid.innerHTML = '';
@@ -212,7 +218,7 @@ function renderMap() {
       </div>
       <div class="biome-footer">
         <span>Boss: ${biome.monsters[biome.monsters.length - 1].name}</span>
-        <span>💎 +${biome.rewardEmeralds}</span>
+        <span>🪙 +${biome.rewardEmeralds}</span>
       </div>
     `;
 
@@ -285,15 +291,17 @@ function loadStage() {
 
   const sword = getSword();
   const armor = getArmor();
+  const isMugman = state.heroCharacter === 'mugman';
+  const heroLabel = isMugman ? 'Mugman' : 'Cuphead';
 
   $('battle-stage-label').textContent = `${battle.biome.icon} ${battle.biome.name} — Stage ${battle.stageIndex + 1} / ${battle.biome.monsters.length}${monster.isBoss ? ' (BOSS!)' : ''}`;
-  $('battle-hero-sprite').innerHTML = renderHeroSVG(sword.color, armor.color, armor.helmet);
-  $('battle-hero-name').textContent = `Hero (Lv ${state.level})`;
+  $('battle-hero-sprite').innerHTML = renderHeroSVG(sword.color, armor.color, isMugman);
+  $('battle-hero-name').textContent = `${heroLabel} (Lv ${state.level})`;
 
   $('battle-monster-sprite').innerHTML = renderMonsterSVG(monster);
   $('battle-monster-name').textContent = monster.isBoss ? `👑 ${monster.name}` : monster.name;
 
-  $('battle-callout').textContent = monster.isBoss ? 'BOSS BATTLE!' : 'FIGHT!';
+  $('battle-callout').textContent = monster.isBoss ? 'BOSS! WALLOP!' : 'READY? WALLOP!';
   updateBattleStats();
   nextQuestion();
 }
@@ -345,7 +353,7 @@ function nextQuestion() {
   const statusEl = $('question-status');
   statusEl.className = 'question-status-pill';
   if (battle.currentStatus === 'rematch') {
-    statusEl.textContent = '🔄 REMATCH (+2 💎)';
+    statusEl.textContent = '🔄 REMATCH (+2 🪙)';
     statusEl.classList.add('status-rematch');
   } else if (battle.currentStatus === 'learning') {
     statusEl.textContent = '⚡ 1 MORE TO MASTER';
@@ -373,6 +381,16 @@ function nextQuestion() {
   });
 
   updateBattleStats();
+}
+
+function spawnProjectile(color, isCrit = false) {
+  const fx = $('fx-layer');
+  const blast = document.createElement('div');
+  blast.className = `shot-blast${isCrit ? ' ex-blast' : ''}`;
+  blast.style.background = color;
+  blast.style.color = color;
+  fx.appendChild(blast);
+  setTimeout(() => blast.remove(), 380);
 }
 
 function spawnParticles(side, color, count = 10) {
@@ -450,29 +468,34 @@ function handleAnswer(selectedIndex) {
     battle.earnedXP += isCrit ? 14 : 10;
 
     triggerAnim(heroSprite, 'anim-attack-right');
+    spawnProjectile(sword.color, isCrit);
     triggerAnim(monsterSprite, 'anim-hit');
     if (isCrit) {
       audio.playCrit();
       triggerAnim(arena, 'anim-arena-shake');
-      spawnParticles('monster', '#facc15', 14);
-      spawnFloatingText('monster', `CRIT -${dmg}!`, 'crit');
-      $('battle-callout').textContent = '💥 CRITICAL HIT!';
+      spawnParticles('monster', sword.color, 14);
+      spawnFloatingText('monster', `EX -${dmg}!`, 'crit');
+      $('battle-callout').textContent = battle.monsterHp <= 0 ? '🏆 A KNOCKOUT!' : '💥 EX SHOT!';
     } else {
       audio.playHit();
-      spawnParticles('monster', '#4ade80', 10);
+      spawnParticles('monster', sword.color, 10);
       spawnFloatingText('monster', `-${dmg} HP`);
-      $('battle-callout').textContent = wasRematch ? '🔄 REMATCH WON!' : '⚔️ NICE HIT!';
+      $('battle-callout').textContent = battle.monsterHp <= 0
+        ? '🏆 A KNOCKOUT!'
+        : wasRematch
+          ? '🔄 REMATCH WON!'
+          : '💥 WALLOP!';
     }
 
     factPanel.classList.remove('wrong-fact');
     const extraTag = justMastered
       ? ' • ⭐ MASTERED!'
       : wasRematch
-        ? ' • 🔄 REMATCH BONUS +2 💎!'
+        ? ' • 🔄 REMATCH BONUS +2 🪙!'
         : '';
     $('fact-header').textContent = isCrit
-      ? `💥 CRITICAL HIT (-${dmg} HP)${extraTag}`
-      : `⚔️ DIRECT HIT (-${dmg} HP)${extraTag}`;
+      ? `💥 EX SHOT (-${dmg} HP)${extraTag}`
+      : `👉 BULLSEYE (-${dmg} HP)${extraTag}`;
   } else {
     battle.streak = 0;
     const monster = battle.biome.monsters[battle.stageIndex];
@@ -555,18 +578,18 @@ function finishBattle(victory) {
   saveState();
   renderHUD();
 
-  $('result-icon').textContent = victory ? '🏆' : '🛡️';
-  $('result-title').textContent = victory ? `${biome.name} Conquered!` : 'Hero Needs a Break!';
+  $('result-icon').textContent = victory ? '🏆' : '☕';
+  $('result-title').textContent = victory ? `A KNOCKOUT! ${biome.name} Cleared!` : 'You Got Walloped!';
   $('result-subtitle').textContent = victory
-    ? `You defeated ${biome.monsters[biome.monsters.length - 1].name} with science power!`
-    : 'Tip: Visit the Crafting Forge to upgrade your sword & armor, then try again!';
+    ? `You knocked out ${biome.monsters[biome.monsters.length - 1].name} with science power!`
+    : "Tip: Visit Porkrind's Shop to buy stronger Finger-Gun Shots & Heart Charms, then try again!";
 
   $('result-rewards').innerHTML = `
-    <div>💎 Emeralds Earned: <strong>+${totalEmeralds}</strong></div>
+    <div>🪙 Gold Coins Earned: <strong>+${totalEmeralds}</strong></div>
     <div>⭐ XP Earned: <strong>+${totalXP}</strong></div>
     <div>✅ Correct Answers: <strong>${battle.correctCount}</strong></div>
-    ${firstClearBonus ? '<div>🗺️ <strong>New World Unlocked!</strong></div>' : ''}
-    ${leveledUp ? `<div>🎉 <strong>LEVEL UP! Now Level ${state.level} (+15 💎)</strong></div>` : ''}
+    ${firstClearBonus ? '<div>🗺️ <strong>New Inkwell World Unlocked!</strong></div>' : ''}
+    ${leveledUp ? `<div>🎉 <strong>LEVEL UP! Now Level ${state.level} (+15 🪙)</strong></div>` : ''}
   `;
 
   $('modal-result').classList.remove('hidden');
@@ -614,14 +637,14 @@ function renderForge() {
   const container = $('forge-sections');
   container.innerHTML = '';
 
-  // Swords
-  container.appendChild(createForgeGroup('⚔️ Swords (More Attack Power)', SWORDS, (item) => {
+  // Finger-Gun Shots
+  container.appendChild(createForgeGroup('👉 Finger-Gun Shots (More Damage)', SWORDS, (item) => {
     const owned = state.ownedSwords.includes(item.id);
     const equipped = state.swordId === item.id;
     return {
       owned,
-      stat: `Attack: ${item.dmg} DMG`,
-      btnLabel: equipped ? 'Equipped' : owned ? 'Equip' : `Craft (💎 ${item.cost})`,
+      stat: `Power: ${item.dmg} DMG`,
+      btnLabel: equipped ? 'Equipped' : owned ? 'Equip' : `Buy (🪙 ${item.cost})`,
       disabled: equipped || (!owned && state.emeralds < item.cost),
       onClick: () => {
         if (!owned) {
@@ -639,14 +662,14 @@ function renderForge() {
     };
   }));
 
-  // Armors
-  container.appendChild(createForgeGroup('🛡️ Armor (More Max Hearts)', ARMORS, (item) => {
+  // Charms
+  container.appendChild(createForgeGroup('💖 Charms (More Max Hearts)', ARMORS, (item) => {
     const owned = state.ownedArmors.includes(item.id);
     const equipped = state.armorId === item.id;
     return {
       owned,
       stat: `Max Health: ${item.maxHp} ❤️`,
-      btnLabel: equipped ? 'Equipped' : owned ? 'Equip' : `Craft (💎 ${item.cost})`,
+      btnLabel: equipped ? 'Equipped' : owned ? 'Equip' : `Buy (🪙 ${item.cost})`,
       disabled: equipped || (!owned && state.emeralds < item.cost),
       onClick: () => {
         if (!owned) {
@@ -665,12 +688,12 @@ function renderForge() {
   }));
 
   // Consumables
-  container.appendChild(createForgeGroup('🧪 Battle Supplies', CONSUMABLES, (item) => {
+  container.appendChild(createForgeGroup('🥛 Battle Supplies', CONSUMABLES, (item) => {
     const count = item.id === 'potion' ? state.potions : state.torches;
     return {
       owned: false,
       stat: `${item.desc} (Owned: ${count})`,
-      btnLabel: `Buy (💎 ${item.cost})`,
+      btnLabel: `Buy (🪙 ${item.cost})`,
       disabled: state.emeralds < item.cost,
       onClick: () => {
         if (state.emeralds < item.cost) return;
@@ -757,6 +780,13 @@ function init() {
     battle = null;
     renderMap();
     showScreen('screen-map');
+  });
+
+  $('btn-switch-hero').addEventListener('click', () => {
+    audio.playCraft();
+    state.heroCharacter = state.heroCharacter === 'cuphead' ? 'mugman' : 'cuphead';
+    saveState();
+    renderMap();
   });
 
   $('btn-retreat').addEventListener('click', () => {

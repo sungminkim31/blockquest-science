@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>BlockQuest Science — Mine, Craft &amp; Battle!</title>
+  <title>CupQuest Science — Inkwell Boss Battles!</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Press+Start+2P&display=swap" rel="stylesheet" />
@@ -14,7 +14,7 @@
     <!-- Top HUD Bar -->
     <header class="hud">
       <div class="hud-left">
-        <span class="game-logo" id="btn-home" title="World Map">⛏️ BLOCKQUEST</span>
+        <span class="game-logo" id="btn-home" title="Inkwell Map">☕ CUPQUEST</span>
         <div class="hud-badge level-badge" title="Hero Level">
           <span>LVL</span> <strong id="hud-level">1</strong>
         </div>
@@ -28,10 +28,10 @@
       </div>
 
       <div class="hud-right">
-        <div class="hud-badge emerald-badge" title="Emeralds">
-          💎 <strong id="hud-emeralds">0</strong>
+        <div class="hud-badge emerald-badge" title="Gold Coins">
+          🪙 <strong id="hud-emeralds">0</strong>
         </div>
-        <button class="icon-btn" id="btn-forge" title="Crafting Forge">🔨 Forge</button>
+        <button class="icon-btn" id="btn-forge" title="Porkrind's Emporium">🐷 Shop</button>
         <button class="icon-btn" id="btn-journal" title="Science Fact Book">📘 Facts</button>
         <button class="icon-btn square-btn" id="btn-sound" title="Toggle Sound">🔊</button>
       </div>
@@ -40,20 +40,23 @@
     <!-- SCREEN 1: WORLD MAP / HOME -->
     <main id="screen-map" class="screen active">
       <section class="hero-banner">
-        <div class="hero-banner-avatar" id="map-hero-sprite"></div>
+        <div class="hero-banner-avatar-wrap">
+          <div class="hero-banner-avatar" id="map-hero-sprite"></div>
+          <button class="pixel-btn small-btn char-toggle-btn" id="btn-switch-hero">Switch to Mugman 🔵</button>
+        </div>
         <div class="hero-banner-info">
-          <h1>BlockQuest Science</h1>
-          <p class="subtitle">Answer cool science questions to swing your sword, craft diamond gear, and defeat blocky bosses!</p>
+          <h1>CupQuest Science</h1>
+          <p class="subtitle">Answer cool science questions to fire finger-gun blasts, buy upgrades at Porkrind's Shop, and score a KNOCKOUT on Inkwell bosses!</p>
           <div class="hero-gear-pills">
-            <span class="gear-pill" id="map-sword-label">🗡️ Wood Sword (1 DMG)</span>
-            <span class="gear-pill" id="map-armor-label">🛡️ Tunic (5 HP)</span>
-            <span class="gear-pill" id="map-potions-label">🧪 1 Potion</span>
-            <span class="gear-pill" id="map-torches-label">🔥 2 Torch Hints</span>
+            <span class="gear-pill" id="map-sword-label">💙 Peashooter (1 DMG)</span>
+            <span class="gear-pill" id="map-armor-label">☕ Classic Cup (5 HP)</span>
+            <span class="gear-pill" id="map-potions-label">🥛 1 Milk Refill</span>
+            <span class="gear-pill" id="map-torches-label">🩷 2 Parry Hints</span>
           </div>
         </div>
       </section>
 
-      <h2 class="section-title">Choose Your World</h2>
+      <h2 class="section-title">Choose Your Inkwell World</h2>
       <div class="biome-grid" id="biome-grid">
         <!-- Biome cards injected by JS -->
       </div>
@@ -99,10 +102,10 @@
       <!-- Battle Items Bar -->
       <div class="battle-tools">
         <button class="pixel-btn small-btn green-btn" id="btn-use-potion">
-          🧪 Heal Potion (<span id="battle-potion-count">1</span>)
+          🥛 Milk Refill (<span id="battle-potion-count">1</span>)
         </button>
         <button class="pixel-btn small-btn amber-btn" id="btn-use-torch">
-          🔥 Torch Hint 50/50 (<span id="battle-torch-count">2</span>)
+          🩷 Parry Hint 50/50 (<span id="battle-torch-count">2</span>)
         </button>
       </div>
 
@@ -126,17 +129,17 @@
       </section>
     </main>
 
-    <!-- MODAL: CRAFTING FORGE -->
+    <!-- MODAL: PORKRIND'S EMPORIUM -->
     <div class="modal-backdrop hidden" id="modal-forge">
       <div class="modal-box">
         <div class="modal-header">
-          <h2>🔨 Crafting Forge</h2>
-          <div class="modal-emeralds">💎 <span id="forge-emeralds">0</span></div>
+          <h2>🐷 Porkrind's Shop</h2>
+          <div class="modal-emeralds">🪙 <span id="forge-emeralds">0</span></div>
           <button class="pixel-btn small-btn red-btn" id="close-forge">✕</button>
         </div>
-        <p class="modal-desc">Spend Emeralds to craft stronger swords, tougher armor, and battle gear!</p>
+        <p class="modal-desc">"Welcome!" Spend Gold Coins on stronger Finger-Gun Shots, Heart Charms, and Parry Hints!</p>
         <div class="forge-sections" id="forge-sections">
-          <!-- Forge items injected by JS -->
+          <!-- Shop items injected by JS -->
         </div>
       </div>
     </div>
