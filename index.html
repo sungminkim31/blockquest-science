@@ -33,6 +33,7 @@
         </div>
         <button class="icon-btn" id="btn-forge" title="Porkrind's Emporium">🐷 Shop</button>
         <button class="icon-btn" id="btn-journal" title="Science Fact Book">📘 Facts</button>
+        <button class="icon-btn square-btn" id="btn-settings" title="Difficulty & Save Code">⚙️</button>
         <button class="icon-btn square-btn" id="btn-sound" title="Toggle Sound">🔊</button>
       </div>
     </header>
@@ -53,10 +54,19 @@
             <span class="gear-pill" id="map-potions-label">🥛 1 Milk Refill</span>
             <span class="gear-pill" id="map-torches-label">🩷 2 Parry Hints</span>
           </div>
+          <div class="difficulty-bar" id="map-difficulty-bar" role="group" aria-label="Difficulty Mode">
+            <span class="diff-label">Mode:</span>
+            <button class="diff-chip" data-diff="easy">🌱 Explorer</button>
+            <button class="diff-chip active" data-diff="normal">⚔️ Normal</button>
+            <button class="diff-chip" data-diff="expert">🔥 Expert (+50% 🪙)</button>
+          </div>
         </div>
       </section>
 
-      <h2 class="section-title">Choose Your Inkwell World</h2>
+      <div class="worlds-header-row">
+        <h2 class="section-title">Choose Your Inkwell World (8 Worlds • 96 Questions)</h2>
+        <button class="pixel-btn small-btn gray-btn" id="btn-unlock-all-quick">🔓 Free-Play: OFF</button>
+      </div>
       <div class="biome-grid" id="biome-grid">
         <!-- Biome cards injected by JS -->
       </div>
@@ -72,9 +82,10 @@
 
       <!-- Visual Arena -->
       <div class="arena" id="battle-arena">
-        <div class="arena-sky"></div>
-        <div class="arena-ground"></div>
+        <div class="arena-bg-img" id="arena-bg-img"></div>
+        <div class="arena-vignette"></div>
         <div class="fx-layer" id="fx-layer"></div>
+        <div class="ko-stamp hidden" id="ko-stamp">A KNOCKOUT!</div>
 
         <!-- Hero Side -->
         <div class="combatant hero-side">
@@ -158,6 +169,49 @@
         </div>
         <div class="modal-footer">
           <button class="pixel-btn small-btn gray-btn" id="btn-reset-save">Reset Progress</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: SETTINGS & SAVE CODE -->
+    <div class="modal-backdrop hidden" id="modal-settings">
+      <div class="modal-box">
+        <div class="modal-header">
+          <h2>⚙️ Settings &amp; Save</h2>
+          <button class="pixel-btn small-btn red-btn" id="close-settings">✕</button>
+        </div>
+
+        <div class="settings-section">
+          <div class="forge-group-title">🎮 Difficulty Mode</div>
+          <p class="modal-desc" id="settings-diff-desc">Balanced classic RPG adventure.</p>
+          <div class="settings-diff-btns" id="settings-diff-btns">
+            <button class="pixel-btn small-btn green-btn" data-diff="easy">🌱 Explorer (+2 ❤️)</button>
+            <button class="pixel-btn small-btn primary-btn" data-diff="normal">⚔️ Normal</button>
+            <button class="pixel-btn small-btn amber-btn" data-diff="expert">🔥 Expert (+50% 🪙)</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="forge-group-title">🗺️ World Access</div>
+          <label class="toggle-row">
+            <input type="checkbox" id="chk-unlock-all" />
+            <span><strong>Free-Play Mode:</strong> Unlock all 8 worlds immediately (jump to Ocean, Human Body, or Coding anytime!)</span>
+          </label>
+        </div>
+
+        <div class="settings-section">
+          <div class="forge-group-title">💾 Move Progress to Another Device (Save Code)</div>
+          <p class="modal-desc">Copy your save code on an iPad and paste it on a laptop (or vice versa) to transfer your level, coins, gear, and mastery!</p>
+          <textarea id="save-code-box" class="save-code-box" rows="3" placeholder="Click 'Export Save Code' to generate your code, or paste a code here to load it..."></textarea>
+          <div class="save-code-actions">
+            <button class="pixel-btn small-btn primary-btn" id="btn-export-save">📋 Export &amp; Copy Code</button>
+            <button class="pixel-btn small-btn green-btn" id="btn-import-save">📥 Load Save Code</button>
+          </div>
+          <div class="save-code-status" id="save-code-status"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="pixel-btn small-btn red-btn" id="btn-reset-save-settings">Reset All Progress</button>
         </div>
       </div>
     </div>

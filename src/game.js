@@ -4,11 +4,40 @@ import { audio } from './audio.js';
 
 const SAVE_KEY = 'blockquest_science_v1';
 
+const DIFFICULTY_INFO = {
+  easy: {
+    label: '🌱 Explorer',
+    desc: 'Explorer Mode: +2 bonus Hearts and bosses deal gentler damage — great for relaxed learning!',
+    bonusHp: 2,
+    monsterHpMult: 1,
+    bossDmg: 1,
+    rewardMult: 1,
+  },
+  normal: {
+    label: '⚔️ Normal',
+    desc: 'Normal Mode: Classic balanced CupQuest adventure!',
+    bonusHp: 0,
+    monsterHpMult: 1,
+    bossDmg: 2,
+    rewardMult: 1,
+  },
+  expert: {
+    label: '🔥 Expert',
+    desc: 'Expert Mode: Tougher bosses (+25% HP), but +50% bonus Gold Coins & XP!',
+    bonusHp: 0,
+    monsterHpMult: 1.25,
+    bossDmg: 2,
+    rewardMult: 1.5,
+  },
+};
+
 const DEFAULT_STATE = {
   level: 1,
   xp: 0,
   emeralds: 10,
   heroCharacter: 'cuphead', // 'cuphead' | 'mugman'
+  difficulty: 'normal', // 'easy' | 'normal' | 'expert'
+  unlockAll: false,
   swordId: 'wood',
   ownedSwords: ['wood'],
   armorId: 'tunic',
@@ -52,6 +81,30 @@ function getSword() {
 
 function getArmor() {
   return ARMORS.find((a) => a.id === state.armorId) || ARMORS[0];
+}
+
+function getDiff() {
+  return DIFFICULTY_INFO[state.difficulty] || DIFFICULTY_INFO.normal;
+}
+
+function encodeSaveCode(data) {
+  const json = JSON.stringify(data);
+  const bytes = new TextEncoder().encode(json);
+  let bin = '';
+  bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  return 'CQ1:' + btoa(bin);
+}
+
+function decodeSaveCode(code) {
+  const trimmed = code.trim();
+  if (!trimmed.startsWith('CQ1:')) throw new Error('Save code must start with CQ1:');
+  const bin = atob(trimmed.slice(4));
+  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  const parsed = JSON.parse(new TextDecoder().decode(bytes));
+  if (!parsed || typeof parsed.level !== 'number' || typeof parsed.emeralds !== 'number') {
+    throw new Error('Invalid save data format.');
+  }
+  return { ...structuredClone(DEFAULT_STATE), ...parsed };
 }
 
 function xpForNextLevel(lvl) {
@@ -171,6 +224,7 @@ function renderHUD() {
 function renderMap() {
   const sword = getSword();
   const armor = getArmor();
+  const diff = getDiff();
   const isMugman = state.heroCharacter === 'mugman';
 
   $('map-hero-sprite').innerHTML = renderHeroSVG(sword.color, armor.color, isMugman);
@@ -179,20 +233,28 @@ function renderMap() {
   toggleBtn.classList.toggle('is-mugman', isMugman);
 
   $('map-sword-label').textContent = `${sword.emoji} ${sword.name} (${sword.dmg} DMG)`;
-  $('map-armor-label').textContent = `${armor.emoji} ${armor.name} (${armor.maxHp} HP)`;
+  $('map-armor-label').textContent = `${armor.emoji} ${armor.name} (${armor.maxHp + diff.bonusHp} HP)`;
   $('map-potions-label').textContent = `🥛 ${state.potions} Milk Refill${state.potions === 1 ? '' : 's'}`;
   $('map-torches-label').textContent = `🩷 ${state.torches} Parry Hint${state.torches === 1 ? '' : 's'}`;
+
+  // Sync difficulty chips & Free-Play toggle
+  document.querySelectorAll('#map-difficulty-bar .diff-chip').forEach((chip) => {
+    chip.classList.toggle('active', chip.dataset.diff === state.difficulty);
+  });
+  const unlockBtn = $('btn-unlock-all-quick');
+  unlockBtn.textContent = state.unlockAll ? '🔓 Free-Play: ON' : '🔒 Free-Play: OFF';
+  unlockBtn.className = `pixel-btn small-btn ${state.unlockAll ? 'green-btn' : 'gray-btn'}`;
 
   const grid = $('biome-grid');
   grid.innerHTML = '';
 
   BIOMES.forEach((biome) => {
-    const unlocked = !biome.unlockReq || state.completedBiomes.includes(biome.unlockReq);
+    const unlocked = state.unlockAll || !biome.unlockReq || state.completedBiomes.includes(biome.unlockReq);
     const completed = state.completedBiomes.includes(biome.id);
 
     const card = document.createElement('div');
     card.className = `biome-card${unlocked ? '' : ' locked'}`;
-    card.style.background = biome.cardBg;
+    card.style.backgroundImage = `url('assets/bg/${biome.id}.jpg'), ${biome.cardBg}`;
 
     const statusBadge = completed
       ? '⭐ Cleared'
@@ -257,13 +319,17 @@ function startBiome(biomeId) {
   if (!biome) return;
 
   const armor = getArmor();
+  const diff = getDiff();
+  const maxHp = armor.maxHp + diff.bonusHp;
+  const firstHp = Math.ceil(biome.monsters[0].hp * diff.monsterHpMult);
+
   battle = {
     biome,
     stageIndex: 0,
-    heroHp: armor.maxHp,
-    heroMaxHp: armor.maxHp,
-    monsterHp: biome.monsters[0].hp,
-    monsterMaxHp: biome.monsters[0].hp,
+    heroHp: maxHp,
+    heroMaxHp: maxHp,
+    monsterHp: firstHp,
+    monsterMaxHp: firstHp,
     streak: 0,
     questionQueue: buildSmartQueue(biome),
     currentQuestion: null,
@@ -275,10 +341,9 @@ function startBiome(biomeId) {
     correctCount: 0,
   };
 
-  // Style arena for biome
-  const arena = $('battle-arena');
-  arena.querySelector('.arena-sky').style.background = biome.skyBg;
-  arena.querySelector('.arena-ground').style.background = biome.groundBg;
+  // Apply hand-painted 1930s Inkwell background for this world
+  $('arena-bg-img').style.backgroundImage = `url('assets/bg/${biome.id}.jpg'), ${biome.skyBg}`;
+  $('ko-stamp').classList.add('hidden');
 
   showScreen('screen-battle');
   loadStage();
@@ -286,8 +351,11 @@ function startBiome(biomeId) {
 
 function loadStage() {
   const monster = battle.biome.monsters[battle.stageIndex];
-  battle.monsterHp = monster.hp;
-  battle.monsterMaxHp = monster.hp;
+  const diff = getDiff();
+  const scaledHp = Math.ceil(monster.hp * diff.monsterHpMult);
+  battle.monsterHp = scaledHp;
+  battle.monsterMaxHp = scaledHp;
+  $('ko-stamp').classList.add('hidden');
 
   const sword = getSword();
   const armor = getArmor();
@@ -487,6 +555,13 @@ function handleAnswer(selectedIndex) {
           : '💥 WALLOP!';
     }
 
+    if (battle.monsterHp <= 0) {
+      const ko = $('ko-stamp');
+      ko.textContent = battle.biome.monsters[battle.stageIndex].isBoss ? 'A KNOCKOUT!' : 'WALLOPED!';
+      ko.classList.remove('hidden');
+      spawnParticles('monster', '#fde047', 18);
+    }
+
     factPanel.classList.remove('wrong-fact');
     const extraTag = justMastered
       ? ' • ⭐ MASTERED!'
@@ -499,7 +574,8 @@ function handleAnswer(selectedIndex) {
   } else {
     battle.streak = 0;
     const monster = battle.biome.monsters[battle.stageIndex];
-    const dmg = monster.isBoss ? 2 : 1;
+    const diff = getDiff();
+    const dmg = monster.isBoss ? diff.bossDmg : 1;
     battle.heroHp = Math.max(0, battle.heroHp - dmg);
 
     audio.playHurt();
@@ -557,6 +633,7 @@ function advanceTurn() {
 
 function finishBattle(victory) {
   const biome = battle.biome;
+  const diff = getDiff();
   let totalEmeralds = battle.earnedEmeralds;
   let totalXP = battle.earnedXP;
   let firstClearBonus = false;
@@ -572,6 +649,9 @@ function finishBattle(victory) {
   } else {
     audio.playDefeat();
   }
+
+  totalEmeralds = Math.round(totalEmeralds * diff.rewardMult);
+  totalXP = Math.round(totalXP * diff.rewardMult);
 
   state.emeralds += totalEmeralds;
   const leveledUp = addXP(totalXP);
@@ -769,6 +849,38 @@ function renderJournal() {
 }
 
 // ==========================================
+// SETTINGS & SAVE CODE MODAL
+// ==========================================
+function setDifficulty(newDiff) {
+  if (!DIFFICULTY_INFO[newDiff]) return;
+  state.difficulty = newDiff;
+  saveState();
+  renderMap();
+  renderSettings();
+}
+
+function renderSettings() {
+  const diff = getDiff();
+  $('settings-diff-desc').textContent = diff.desc;
+  document.querySelectorAll('#settings-diff-btns button').forEach((btn) => {
+    btn.style.outline = btn.dataset.diff === state.difficulty ? '3px solid #fde047' : 'none';
+  });
+  $('chk-unlock-all').checked = !!state.unlockAll;
+}
+
+function resetAllProgress() {
+  if (!confirm('Start a brand new adventure? This will reset your level, coins, gear, and mastery.')) return;
+  state = structuredClone(DEFAULT_STATE);
+  battle = null;
+  saveState();
+  $('modal-journal').classList.add('hidden');
+  $('modal-settings').classList.add('hidden');
+  renderHUD();
+  renderMap();
+  showScreen('screen-map');
+}
+
+// ==========================================
 // WIRE UP EVENTS
 // ==========================================
 function init() {
@@ -822,16 +934,84 @@ function init() {
   });
   $('close-journal').addEventListener('click', () => $('modal-journal').classList.add('hidden'));
 
-  $('btn-reset-save').addEventListener('click', () => {
-    if (!confirm('Start a brand new adventure? This will reset your level, gear, and emeralds.')) return;
-    state = structuredClone(DEFAULT_STATE);
-    battle = null;
-    saveState();
-    $('modal-journal').classList.add('hidden');
-    renderHUD();
-    renderMap();
-    showScreen('screen-map');
+  // Difficulty chips on World Map
+  document.querySelectorAll('#map-difficulty-bar .diff-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      audio.playClick();
+      setDifficulty(chip.dataset.diff);
+    });
   });
+
+  // Free-Play quick toggle on World Map
+  $('btn-unlock-all-quick').addEventListener('click', () => {
+    audio.playCraft();
+    state.unlockAll = !state.unlockAll;
+    saveState();
+    renderMap();
+  });
+
+  // Settings & Save Code modal
+  $('btn-settings').addEventListener('click', () => {
+    audio.playClick();
+    $('save-code-status').textContent = '';
+    $('save-code-status').classList.remove('error');
+    renderSettings();
+    $('modal-settings').classList.remove('hidden');
+  });
+  $('close-settings').addEventListener('click', () => $('modal-settings').classList.add('hidden'));
+
+  document.querySelectorAll('#settings-diff-btns button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      audio.playClick();
+      setDifficulty(btn.dataset.diff);
+    });
+  });
+
+  $('chk-unlock-all').addEventListener('change', (e) => {
+    audio.playCraft();
+    state.unlockAll = e.target.checked;
+    saveState();
+    renderMap();
+  });
+
+  $('btn-export-save').addEventListener('click', async () => {
+    const code = encodeSaveCode(state);
+    $('save-code-box').value = code;
+    $('save-code-box').select();
+    const status = $('save-code-status');
+    status.classList.remove('error');
+    try {
+      await navigator.clipboard.writeText(code);
+      status.textContent = '✅ Save code generated and copied to clipboard!';
+    } catch {
+      status.textContent = '✅ Save code generated! Select & copy the text above.';
+    }
+    audio.playCraft();
+  });
+
+  $('btn-import-save').addEventListener('click', () => {
+    const status = $('save-code-status');
+    try {
+      const imported = decodeSaveCode($('save-code-box').value);
+      state = imported;
+      battle = null;
+      saveState();
+      renderHUD();
+      renderMap();
+      renderSettings();
+      showScreen('screen-map');
+      status.classList.remove('error');
+      status.textContent = `🎉 Loaded save! Level ${state.level}, 🪙 ${state.emeralds} coins restored.`;
+      audio.playVictory();
+    } catch (err) {
+      status.classList.add('error');
+      status.textContent = `❌ Could not load code: ${err.message}`;
+      audio.playHurt();
+    }
+  });
+
+  $('btn-reset-save').addEventListener('click', resetAllProgress);
+  $('btn-reset-save-settings').addEventListener('click', resetAllProgress);
 
   // Result modal
   $('btn-result-map').addEventListener('click', () => {
@@ -850,7 +1030,12 @@ function init() {
   // Keyboard shortcuts (1-4 to answer, Enter/Space for Next)
   window.addEventListener('keydown', (e) => {
     if (!battle) return;
-    if (!$('modal-forge').classList.contains('hidden') || !$('modal-journal').classList.contains('hidden') || !$('modal-result').classList.contains('hidden')) {
+    if (
+      !$('modal-forge').classList.contains('hidden') ||
+      !$('modal-journal').classList.contains('hidden') ||
+      !$('modal-settings').classList.contains('hidden') ||
+      !$('modal-result').classList.contains('hidden')
+    ) {
       return;
     }
     if (!battle.answered && ['1', '2', '3', '4'].includes(e.key)) {

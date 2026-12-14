@@ -2,10 +2,22 @@
 // Cuphead, Mugman, and all 20 Inkwell Bosses
 
 const BOSS_PNG_SHAPES = new Set([
-  'potato',
-  'onion',
-  'carrot',
-  'flower',
+  // World 1: Inkwell Garden
+  'potato', 'onion', 'carrot', 'flower',
+  // World 2: Fiery Isle
+  'slime_blob', 'frog_ribby', 'frog_croaks', 'dragon',
+  // World 3: Carnival Cove
+  'bird_house', 'clown', 'genie', 'sea_monster',
+  // World 4: Skyline Express
+  'zeppelin', 'rat_tank', 'giant_robot', 'ghost_train',
+  // World 5: Inkwell Casino
+  'domino', 'poker_chips', 'dice_boss', 'devil',
+  // World 6: Sugarland Harbor
+  'pirate_shark', 'barrel_pirate', 'candy_waffle', 'pirate_boss',
+  // World 7: Honeybee Lab
+  'bee_cop', 'candy_gumball', 'theater_star', 'queen_bee',
+  // World 8: Clockwork Peak
+  'ice_wizard', 'snow_giant', 'moonshine_spider', 'chef_salt',
 ]);
 
 export function renderHeroSVG(shotColor = '#38bdf8', charmColor = '#ef4444', isMugman = false) {
