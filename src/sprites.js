@@ -1,7 +1,24 @@
-// High-Detail 1930s Rubber-Hose Cartoon SVG Artwork (200x200 viewBox)
+// High-Detail 1930s Rubber-Hose Cartoon Artwork (Hand-Inked PNGs + 200x200 SVG Fallbacks)
 // Cuphead, Mugman, and all 20 Inkwell Bosses
 
+const BOSS_PNG_SHAPES = new Set([
+  'potato',
+  'onion',
+  'carrot',
+  'flower',
+]);
+
 export function renderHeroSVG(shotColor = '#38bdf8', charmColor = '#ef4444', isMugman = false) {
+  const file = isMugman ? 'hero-mugman.png' : 'hero-cuphead.png';
+  const label = isMugman ? 'Mugman' : 'Cuphead';
+  return `
+    <div class="sprite-img-wrap" style="--shot-glow: ${shotColor}">
+      <img class="sprite-img hero-sprite-img" src="assets/sprites/${file}" alt="${label}" draggable="false" />
+    </div>
+  `;
+}
+
+export function renderHeroFallbackSVG(shotColor = '#38bdf8', charmColor = '#ef4444', isMugman = false) {
   const accent = isMugman ? '#1d4ed8' : '#dc2626';
   const accentBright = isMugman ? '#3b82f6' : '#ef4444';
   const liquidTint = isMugman ? '#93c5fd' : '#fca5a5';
@@ -126,6 +143,15 @@ export function renderHeroSVG(shotColor = '#38bdf8', charmColor = '#ef4444', isM
 }
 
 export function renderMonsterSVG(monster) {
+  if (BOSS_PNG_SHAPES.has(monster.shape)) {
+    const bossClass = monster.isBoss ? ' boss-sprite-img' : '';
+    return `
+      <div class="sprite-img-wrap">
+        <img class="sprite-img${bossClass}" src="assets/sprites/${monster.shape}.png" alt="${monster.name}" draggable="false" />
+      </div>
+    `;
+  }
+
   const isBoss = !!monster.isBoss;
   const bossAura = isBoss
     ? `<circle cx="100" cy="100" r="90" fill="none" stroke="#facc15" stroke-width="3.5" stroke-dasharray="12 8" opacity="0.55" />`
