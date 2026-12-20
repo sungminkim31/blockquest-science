@@ -60,11 +60,17 @@
             <button class="diff-chip active" data-diff="normal">⚔️ Normal</button>
             <button class="diff-chip" data-diff="expert">🔥 Expert (+50% 🪙)</button>
           </div>
+          <div class="difficulty-bar study-set-bar" id="map-studyset-bar" role="group" aria-label="Study Set">
+            <span class="diff-label">Quiz Set:</span>
+            <button class="diff-chip active" data-set="set2">✨ Fresh Set 2 (128)</button>
+            <button class="diff-chip" data-set="all">🌟 All Sets (224)</button>
+            <button class="diff-chip" data-set="set1">📘 Classic Set 1 (96)</button>
+          </div>
         </div>
       </section>
 
       <div class="worlds-header-row">
-        <h2 class="section-title">Choose Your Inkwell World (8 Worlds • 96 Questions)</h2>
+        <h2 class="section-title" id="worlds-section-title">Choose Your Inkwell World (8 Worlds • 128 Fresh Quizzes)</h2>
         <button class="pixel-btn small-btn gray-btn" id="btn-unlock-all-quick">🔓 Free-Play: OFF</button>
       </div>
       <div class="biome-grid" id="biome-grid">
@@ -188,6 +194,19 @@
             <button class="pixel-btn small-btn green-btn" data-diff="easy">🌱 Explorer (+2 ❤️)</button>
             <button class="pixel-btn small-btn primary-btn" data-diff="normal">⚔️ Normal</button>
             <button class="pixel-btn small-btn amber-btn" data-diff="expert">🔥 Expert (+50% 🪙)</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="forge-group-title">📚 Study Set &amp; Refresh</div>
+          <p class="modal-desc" id="settings-set-desc">128 brand-new quizzes (16 per world)!</p>
+          <div class="settings-diff-btns" id="settings-set-btns">
+            <button class="pixel-btn small-btn green-btn" data-set="set2">✨ Fresh Set 2 (128)</button>
+            <button class="pixel-btn small-btn primary-btn" data-set="all">🌟 All Sets (224)</button>
+            <button class="pixel-btn small-btn gray-btn" data-set="set1">📘 Classic Set 1 (96)</button>
+          </div>
+          <div style="margin-top: 10px;">
+            <button class="pixel-btn small-btn amber-btn" id="btn-refresh-set">🔄 Refresh Active Study Set (Keep Gear &amp; Coins)</button>
           </div>
         </div>
 

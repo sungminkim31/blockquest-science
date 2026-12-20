@@ -13,6 +13,6 @@ A 1930s hand-inked, watercolor-painted Cuphead-inspired Science, Coding & Math B
   6. 🏴‍☠️ **Sugarland Harbor** (*Ocean Depths & Sea Life*) — Jawsy Shark, Cap'n Barrel, Waffle Knight & Boss **Captain Brineybeard**
   7. 🐝 **Honeybee Lab** (*Human Body & Health*) — Officer Buzz, Baroness Von Bon Bon, Sally Stageplay & Boss **Rumor Honeybottoms**
   8. 🤖 **Clockwork Peak** (*Coding, Robots & Brain Math*) — Mortimer Freeze, Glumstone the Giant, Spider Mobster & Grand Boss **Chef Saltbaker**
-- **96 Kid-Friendly Questions + Spaced Repetition Mastery** — prioritizes missed **Rematch** questions (+2 bonus coins) and unseen questions, tracking mastery per world and saving unlocked fun facts in the **Science Fact Book**.
+- **224 Kid-Friendly Quizzes Across 2 Study Sets + Spaced Repetition Mastery** — switch anytime between **✨ Fresh Set 2 (128 brand-new quizzes)**, **🌟 All Sets (224 quizzes)**, and **📘 Classic Set 1 (96 quizzes)**, or click **Refresh Study Set** in Settings to reset quiz mastery while keeping your coins, level, shots, charms, and unlocked worlds!
 - **Porkrind's Emporium** — spend Gold Coins on 8 Finger-Gun Shots (*Peashooter → Converge Super*), 5 Charms (*Classic Cup → Divine Relic*), Milk Refills, and 50/50 Parry Hints.
 - **Difficulty Selector, Free-Play Mode & Cross-Device Save Codes** — switch between **Explorer**, **Normal**, and **Expert (+50% Coins)**, toggle **Free-Play** to unlock all 8 worlds anytime, and export/import `CQ1:` Save Codes to move progress between an iPad and a laptop!

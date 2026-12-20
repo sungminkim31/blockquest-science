@@ -1,8 +1,27 @@
 import { BIOMES, SWORDS, ARMORS, CONSUMABLES } from './questions.js';
+import { STUDY_SET_2 } from './questionPacks.js';
 import { renderHeroSVG, renderMonsterSVG } from './sprites.js';
 import { audio } from './audio.js';
 
 const SAVE_KEY = 'blockquest_science_v1';
+
+const STUDY_SET_INFO = {
+  set2: {
+    label: 'Fresh Set 2',
+    titleSuffix: '128 Fresh Quizzes',
+    desc: 'Fresh Set 2: 128 brand-new quizzes (16 per world) with zero overlap from Set 1!',
+  },
+  all: {
+    label: 'All Sets',
+    titleSuffix: '224 Total Quizzes',
+    desc: 'All Sets: Combines Classic Set 1 (96) + Fresh Set 2 (128) for a mega 224-quiz bank!',
+  },
+  set1: {
+    label: 'Classic Set 1',
+    titleSuffix: '96 Classic Quizzes',
+    desc: 'Classic Set 1: The original 96 Inkwell science & coding quizzes.',
+  },
+};
 
 const DIFFICULTY_INFO = {
   easy: {
@@ -37,6 +56,7 @@ const DEFAULT_STATE = {
   emeralds: 10,
   heroCharacter: 'cuphead', // 'cuphead' | 'mugman'
   difficulty: 'normal', // 'easy' | 'normal' | 'expert'
+  studySet: 'set2', // 'set2' | 'all' | 'set1'
   unlockAll: false,
   swordId: 'wood',
   ownedSwords: ['wood'],
@@ -85,6 +105,18 @@ function getArmor() {
 
 function getDiff() {
   return DIFFICULTY_INFO[state.difficulty] || DIFFICULTY_INFO.normal;
+}
+
+function getStudySetInfo() {
+  return STUDY_SET_INFO[state.studySet] || STUDY_SET_INFO.set2;
+}
+
+function getActiveQuestions(biome) {
+  const set1 = biome.questions || [];
+  const set2 = STUDY_SET_2[biome.id] || [];
+  if (state.studySet === 'set1') return set1;
+  if (state.studySet === 'all') return [...set2, ...set1];
+  return set2.length ? set2 : set1;
 }
 
 function encodeSaveCode(data) {
@@ -167,23 +199,25 @@ function recordQuestionAttempt(biomeId, qObj, isCorrect) {
 }
 
 function getBiomeMastery(biome) {
+  const qs = getActiveQuestions(biome);
   let mastered = 0;
   let rematch = 0;
-  biome.questions.forEach((q) => {
+  qs.forEach((q) => {
     const status = getQuestionStatus(biome.id, q);
     if (status === 'mastered') mastered += 1;
     else if (status === 'rematch') rematch += 1;
   });
-  return { total: biome.questions.length, mastered, rematch };
+  return { total: qs.length, mastered, rematch };
 }
 
 function buildSmartQueue(biome, excludeKey = null) {
+  const qs = getActiveQuestions(biome);
   const rematch = [];
   const unseen = [];
   const learning = [];
   const mastered = [];
 
-  biome.questions.forEach((q) => {
+  qs.forEach((q) => {
     const status = getQuestionStatus(biome.id, q);
     if (status === 'rematch') rematch.push(q);
     else if (status === 'new') unseen.push(q);
@@ -237,10 +271,15 @@ function renderMap() {
   $('map-potions-label').textContent = `🥛 ${state.potions} Milk Refill${state.potions === 1 ? '' : 's'}`;
   $('map-torches-label').textContent = `🩷 ${state.torches} Parry Hint${state.torches === 1 ? '' : 's'}`;
 
-  // Sync difficulty chips & Free-Play toggle
+  // Sync difficulty chips, Study Set chips & Free-Play toggle
   document.querySelectorAll('#map-difficulty-bar .diff-chip').forEach((chip) => {
     chip.classList.toggle('active', chip.dataset.diff === state.difficulty);
   });
+  document.querySelectorAll('#map-studyset-bar .diff-chip').forEach((chip) => {
+    chip.classList.toggle('active', chip.dataset.set === state.studySet);
+  });
+  const setInfo = getStudySetInfo();
+  $('worlds-section-title').textContent = `Choose Your Inkwell World (${BIOMES.length} Worlds • ${setInfo.titleSuffix})`;
   const unlockBtn = $('btn-unlock-all-quick');
   unlockBtn.textContent = state.unlockAll ? '🔓 Free-Play: ON' : '🔒 Free-Play: OFF';
   unlockBtn.className = `pixel-btn small-btn ${state.unlockAll ? 'green-btn' : 'gray-btn'}`;
@@ -826,9 +865,10 @@ function createForgeGroup(title, items, mapItem) {
 // SCIENCE FACT JOURNAL MODAL
 // ==========================================
 function renderJournal() {
-  const totalQuestions = BIOMES.reduce((sum, b) => sum + b.questions.length, 0);
+  const totalQuestions = BIOMES.reduce((sum, b) => sum + getActiveQuestions(b).length, 0);
   const totalMastered = BIOMES.reduce((sum, b) => sum + getBiomeMastery(b).mastered, 0);
-  $('journal-count').textContent = `🧠 ${totalMastered}/${totalQuestions} Mastered • ${state.discoveredFacts.length} Facts`;
+  const setInfo = getStudySetInfo();
+  $('journal-count').textContent = `🧠 ${totalMastered}/${totalQuestions} (${setInfo.label}) • ${state.discoveredFacts.length} Facts`;
   const list = $('journal-list');
   list.innerHTML = '';
 
@@ -859,11 +899,40 @@ function setDifficulty(newDiff) {
   renderSettings();
 }
 
+function setStudySet(newSet) {
+  if (!STUDY_SET_INFO[newSet]) return;
+  state.studySet = newSet;
+  saveState();
+  renderMap();
+  renderSettings();
+}
+
+function refreshActiveStudySet() {
+  const setInfo = getStudySetInfo();
+  if (!confirm(`Refresh quiz mastery for "${setInfo.label}"? You will KEEP all your Gold Coins, Level, Shots, Charms, and Unlocked Worlds — only quiz mastery will reset so you can replay fresh!`)) {
+    return;
+  }
+  BIOMES.forEach((b) => {
+    getActiveQuestions(b).forEach((q) => {
+      delete state.questionStats[getQuestionKey(b.id, q)];
+    });
+  });
+  saveState();
+  renderMap();
+  renderSettings();
+  audio.playCraft();
+}
+
 function renderSettings() {
   const diff = getDiff();
   $('settings-diff-desc').textContent = diff.desc;
   document.querySelectorAll('#settings-diff-btns button').forEach((btn) => {
     btn.style.outline = btn.dataset.diff === state.difficulty ? '3px solid #fde047' : 'none';
+  });
+  const setInfo = getStudySetInfo();
+  $('settings-set-desc').textContent = setInfo.desc;
+  document.querySelectorAll('#settings-set-btns button').forEach((btn) => {
+    btn.style.outline = btn.dataset.set === state.studySet ? '3px solid #fde047' : 'none';
   });
   $('chk-unlock-all').checked = !!state.unlockAll;
 }
@@ -941,6 +1010,23 @@ function init() {
       setDifficulty(chip.dataset.diff);
     });
   });
+
+  // Study Set chips on World Map
+  document.querySelectorAll('#map-studyset-bar .diff-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      audio.playCraft();
+      setStudySet(chip.dataset.set);
+    });
+  });
+
+  // Study Set buttons & Refresh button in Settings modal
+  document.querySelectorAll('#settings-set-btns button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      audio.playCraft();
+      setStudySet(btn.dataset.set);
+    });
+  });
+  $('btn-refresh-set').addEventListener('click', refreshActiveStudySet);
 
   // Free-Play quick toggle on World Map
   $('btn-unlock-all-quick').addEventListener('click', () => {

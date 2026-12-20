@@ -271,6 +271,25 @@ body {
   border-color: #fde047;
 }
 
+.study-set-bar {
+  margin-top: 7px;
+}
+
+.diff-chip.active[data-set="set2"] {
+  background: #7c3aed;
+  border-color: #d8b4fe;
+}
+
+.diff-chip.active[data-set="all"] {
+  background: #0284c7;
+  border-color: #7dd3fc;
+}
+
+.diff-chip.active[data-set="set1"] {
+  background: #475569;
+  border-color: #cbd5e1;
+}
+
 .worlds-header-row {
   display: flex;
   align-items: center;
