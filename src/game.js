@@ -1,7 +1,7 @@
-import { BIOMES, SWORDS, ARMORS, CONSUMABLES } from './questions.js';
-import { STUDY_SET_2 } from './questionPacks.js';
-import { renderHeroSVG, renderMonsterSVG } from './sprites.js';
-import { audio } from './audio.js';
+import { BIOMES, SWORDS, ARMORS, CONSUMABLES } from './questions.js?v=2.5';
+import { STUDY_SET_2 } from './questionPacks.js?v=2.5';
+import { renderHeroSVG, renderMonsterSVG } from './sprites.js?v=2.5';
+import { audio } from './audio.js?v=2.5';
 
 const SAVE_KEY = 'blockquest_science_v1';
 
