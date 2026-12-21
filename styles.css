@@ -145,6 +145,18 @@ body {
   padding: 6px 9px;
 }
 
+.version-badge {
+  font-family: var(--font-pixel);
+  font-size: 0.56rem;
+  color: #93c5fd;
+  background: #141923;
+  border: 2px solid #3c475c;
+  border-radius: 7px;
+  padding: 5px 7px;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+
 /* SCREENS */
 .screen {
   display: none;
