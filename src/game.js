@@ -65,6 +65,7 @@ const DEFAULT_STATE = {
   potions: 1,
   torches: 2,
   completedBiomes: [],
+  bestRunGrades: {}, // { [biomeId]: 'A+' | 'A' | 'B' | 'C' | 'D' }
   discoveredFacts: [], // { biome, fact }
   questionStats: {}, // { [key]: { seen, correct, wrong, streak, lastSeen } }
 };
@@ -198,16 +199,51 @@ function recordQuestionAttempt(biomeId, qObj, isCorrect) {
   };
 }
 
+const GRADE_ORDER = { 'A+': 5, A: 4, B: 3, C: 2, D: 1 };
+
+function gradeClass(grade) {
+  if (grade === 'A+') return 'grade-aplus';
+  if (grade === 'A') return 'grade-a';
+  if (grade === 'B') return 'grade-b';
+  if (grade === 'C') return 'grade-c';
+  return 'grade-d';
+}
+
 function getBiomeMastery(biome) {
   const qs = getActiveQuestions(biome);
   let mastered = 0;
+  let learning = 0;
   let rematch = 0;
+  let seen = 0;
   qs.forEach((q) => {
     const status = getQuestionStatus(biome.id, q);
+    if (status !== 'new') seen += 1;
     if (status === 'mastered') mastered += 1;
+    else if (status === 'learning') learning += 1;
     else if (status === 'rematch') rematch += 1;
   });
-  return { total: qs.length, mastered, rematch };
+  const total = qs.length;
+  const scorePct = total > 0 ? Math.round(((mastered + learning * 0.5) / total) * 100) : 0;
+  const masteredPct = total > 0 ? Math.round((mastered / total) * 100) : 0;
+  let grade = null;
+  if (seen > 0 || state.completedBiomes.includes(biome.id)) {
+    if (total > 0 && mastered === total) grade = 'A+';
+    else if (scorePct >= 85) grade = 'A';
+    else if (scorePct >= 65) grade = 'B';
+    else if (scorePct >= 40) grade = 'C';
+    else grade = 'D';
+  }
+  return { total, mastered, learning, rematch, seen, scorePct, masteredPct, grade };
+}
+
+function computeRunGrade(victory, correctCount, totalAnswered, hintsUsed) {
+  if (!victory) return 'D';
+  const acc = totalAnswered > 0 ? correctCount / totalAnswered : 0;
+  if (acc >= 1 && hintsUsed === 0) return 'A+';
+  if (acc >= 0.85) return 'A';
+  if (acc >= 0.7) return 'B';
+  if (acc >= 0.5) return 'C';
+  return 'D';
 }
 
 function buildSmartQueue(biome, excludeKey = null) {
@@ -289,36 +325,45 @@ function renderMap() {
 
   BIOMES.forEach((biome) => {
     const unlocked = state.unlockAll || !biome.unlockReq || state.completedBiomes.includes(biome.unlockReq);
-    const completed = state.completedBiomes.includes(biome.id);
+    const mastery = getBiomeMastery(biome);
 
     const card = document.createElement('div');
     card.className = `biome-card${unlocked ? '' : ' locked'}`;
     card.style.backgroundImage = `url('assets/bg/${biome.id}.jpg'), ${biome.cardBg}`;
 
-    const statusBadge = completed
-      ? '⭐ Cleared'
-      : unlocked
-        ? '⚔️ Play!'
-        : '🔒 Locked';
+    const badgeClass = mastery.grade ? ` grade-badge ${gradeClass(mastery.grade)}` : '';
+    const statusBadge = !unlocked
+      ? '🔒 Locked'
+      : mastery.grade
+        ? `${mastery.grade === 'A+' ? '🏆' : '📝'} ${mastery.grade}`
+        : '⚔️ Play!';
 
-    const mastery = getBiomeMastery(biome);
-    const masteryPct = Math.round((mastery.mastered / mastery.total) * 100);
+    const rightStat = mastery.rematch > 0
+      ? `🔄 ${mastery.rematch} Rematch`
+      : mastery.learning > 0
+        ? `⚡ ${mastery.learning} Learning`
+        : mastery.grade === 'A+'
+          ? '🏆 100%'
+          : `${mastery.scorePct}%`;
+
+    const bestRun = state.bestRunGrades[biome.id];
+    const bestRunTag = bestRun ? ` • Best Run: ${bestRun}` : '';
 
     card.innerHTML = `
       <div class="biome-header">
         <div class="biome-title">${biome.icon} ${biome.name}</div>
-        <div class="biome-badge">${statusBadge}</div>
+        <div class="biome-badge${badgeClass}">${statusBadge}</div>
       </div>
       <div class="biome-topic">Science Topic: ${biome.topic}</div>
       <div class="biome-mastery">
         <span>🧠 ${mastery.mastered}/${mastery.total} Mastered</span>
-        <span>${mastery.rematch > 0 ? `🔄 ${mastery.rematch} Rematch` : masteryPct === 100 ? '🏆 100%' : `${masteryPct}%`}</span>
+        <span>${rightStat}</span>
       </div>
       <div class="biome-mastery-bar">
-        <div class="biome-mastery-fill" style="width: ${masteryPct}%"></div>
+        <div class="biome-mastery-fill" style="width: ${mastery.scorePct}%"></div>
       </div>
       <div class="biome-footer">
-        <span>Boss: ${biome.monsters[biome.monsters.length - 1].name}</span>
+        <span>Boss: ${biome.monsters[biome.monsters.length - 1].name}${bestRunTag}</span>
         <span>🪙 +${biome.rewardEmeralds}</span>
       </div>
     `;
@@ -378,6 +423,8 @@ function startBiome(biomeId) {
     earnedEmeralds: 0,
     earnedXP: 0,
     correctCount: 0,
+    totalAnswered: 0,
+    hintsUsed: 0,
   };
 
   // Apply hand-painted 1930s Inkwell background for this world
@@ -553,6 +600,7 @@ function handleAnswer(selectedIndex) {
   });
 
   const wasRematch = battle.currentStatus === 'rematch';
+  battle.totalAnswered += 1;
   recordQuestionAttempt(battle.biome.id, q, isCorrect);
   const justMastered = isCorrect && getQuestionStatus(battle.biome.id, q) === 'mastered' && battle.currentStatus !== 'mastered';
   recordFact(battle.biome.name, q.fact);
@@ -689,6 +737,20 @@ function finishBattle(victory) {
     audio.playDefeat();
   }
 
+  const runGrade = computeRunGrade(victory, battle.correctCount, battle.totalAnswered, battle.hintsUsed);
+  const runAccPct = battle.totalAnswered > 0
+    ? Math.round((battle.correctCount / battle.totalAnswered) * 100)
+    : 0;
+  let newBestRun = false;
+  if (victory) {
+    const prevBest = state.bestRunGrades[biome.id];
+    if (!prevBest || (GRADE_ORDER[runGrade] || 0) > (GRADE_ORDER[prevBest] || 0)) {
+      state.bestRunGrades[biome.id] = runGrade;
+      newBestRun = true;
+    }
+  }
+  const mastery = getBiomeMastery(biome);
+
   totalEmeralds = Math.round(totalEmeralds * diff.rewardMult);
   totalXP = Math.round(totalXP * diff.rewardMult);
 
@@ -697,16 +759,17 @@ function finishBattle(victory) {
   saveState();
   renderHUD();
 
-  $('result-icon').textContent = victory ? '🏆' : '☕';
-  $('result-title').textContent = victory ? `A KNOCKOUT! ${biome.name} Cleared!` : 'You Got Walloped!';
+  $('result-icon').innerHTML = `<span class="result-grade-stamp ${gradeClass(runGrade)}">${runGrade}</span>`;
+  $('result-title').textContent = victory ? `A KNOCKOUT! ${biome.name}` : 'You Got Walloped!';
   $('result-subtitle').textContent = victory
-    ? `You knocked out ${biome.monsters[biome.monsters.length - 1].name} with science power!`
+    ? `Run Grade: ${runGrade} (${runAccPct}% accuracy)${newBestRun ? ' — NEW BEST!' : ''}`
     : "Tip: Visit Porkrind's Shop to buy stronger Finger-Gun Shots & Heart Charms, then try again!";
 
   $('result-rewards').innerHTML = `
+    <div>📝 Mastery Grade: <strong class="inline-grade ${gradeClass(mastery.grade || 'D')}">${mastery.grade || 'D'}</strong> (${mastery.mastered}/${mastery.total} Mastered • ${mastery.learning} Learning)</div>
+    <div>✅ Accuracy: <strong>${battle.correctCount} / ${battle.totalAnswered} (${runAccPct}%)</strong></div>
     <div>🪙 Gold Coins Earned: <strong>+${totalEmeralds}</strong></div>
     <div>⭐ XP Earned: <strong>+${totalXP}</strong></div>
-    <div>✅ Correct Answers: <strong>${battle.correctCount}</strong></div>
     ${firstClearBonus ? '<div>🗺️ <strong>New Inkwell World Unlocked!</strong></div>' : ''}
     ${leveledUp ? `<div>🎉 <strong>LEVEL UP! Now Level ${state.level} (+15 🪙)</strong></div>` : ''}
   `;
@@ -732,6 +795,7 @@ function useTorchHint() {
   if (!battle || battle.answered || battle.usedTorchThisTurn || state.torches <= 0) return;
   state.torches -= 1;
   battle.usedTorchThisTurn = true;
+  battle.hintsUsed += 1;
   audio.playCraft();
 
   const correctIdx = battle.currentQuestion.answer;

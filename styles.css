@@ -388,12 +388,51 @@ body {
 }
 
 .biome-badge {
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.55);
   border-radius: 999px;
   padding: 4px 10px;
   font-size: 0.78rem;
   font-weight: 900;
   white-space: nowrap;
+  border: 2px solid transparent;
+}
+
+.biome-badge.grade-badge {
+  font-family: var(--font-pixel);
+  font-size: 0.68rem;
+  padding: 5px 10px;
+  letter-spacing: 0.5px;
+}
+
+.grade-aplus { background: linear-gradient(135deg, #facc15, #f59e0b); color: #1f1402; border-color: #fef08a; box-shadow: 0 0 12px rgba(250, 204, 21, 0.55); }
+.grade-a     { background: #15803d; color: #dcfce7; border-color: #86efac; }
+.grade-b     { background: #0284c7; color: #e0f2fe; border-color: #7dd3fc; }
+.grade-c     { background: #b45309; color: #fef3c7; border-color: #fcd34d; }
+.grade-d     { background: #7f1d1d; color: #fee2e2; border-color: #fca5a5; }
+
+.result-grade-stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 96px;
+  height: 96px;
+  padding: 0 18px;
+  border-radius: 18px;
+  border: 5px solid #fff;
+  font-family: var(--font-pixel);
+  font-size: 2rem;
+  transform: rotate(-6deg);
+  box-shadow: 0 7px 0 rgba(0, 0, 0, 0.5);
+  margin: 4px 0 8px;
+}
+
+.inline-grade {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 6px;
+  font-family: var(--font-pixel);
+  font-size: 0.72rem;
+  border: 2px solid transparent;
 }
 
 .biome-topic {
