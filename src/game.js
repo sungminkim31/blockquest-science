@@ -100,6 +100,17 @@ function getSword() {
   return SWORDS.find((s) => s.id === state.swordId) || SWORDS[0];
 }
 
+function isShotEffective(sword, biomeId) {
+  return Array.isArray(sword.bonusBiomes) && sword.bonusBiomes.includes(biomeId);
+}
+
+function getShotDamageForBiome(sword, biomeId) {
+  if (isShotEffective(sword, biomeId)) {
+    return sword.matchDmg || sword.dmg + 2;
+  }
+  return sword.dmg;
+}
+
 function getArmor() {
   return ARMORS.find((a) => a.id === state.armorId) || ARMORS[0];
 }
@@ -302,7 +313,7 @@ function renderMap() {
   toggleBtn.textContent = isMugman ? 'Switch to Cuphead 🔴' : 'Switch to Mugman 🔵';
   toggleBtn.classList.toggle('is-mugman', isMugman);
 
-  $('map-sword-label').textContent = `${sword.emoji} ${sword.name} (${sword.dmg} DMG)`;
+  $('map-sword-label').textContent = `${sword.emoji} ${sword.name} (${sword.dmg} DMG • ${sword.matchDmg}★ vs ${sword.matchLabel})`;
   $('map-armor-label').textContent = `${armor.emoji} ${armor.name} (${armor.maxHp + diff.bonusHp} HP)`;
   $('map-potions-label').textContent = `🥛 ${state.potions} Milk Refill${state.potions === 1 ? '' : 's'}`;
   $('map-torches-label').textContent = `🩷 ${state.torches} Parry Hint${state.torches === 1 ? '' : 's'}`;
@@ -491,6 +502,36 @@ function updateBattleStats() {
   $('battle-torch-count').textContent = state.torches;
   $('btn-use-potion').disabled = state.potions <= 0 || battle.heroHp >= battle.heroMaxHp || battle.answered;
   $('btn-use-torch').disabled = state.torches <= 0 || battle.usedTorchThisTurn || battle.answered;
+
+  renderBattleShotBar();
+}
+
+function renderBattleShotBar() {
+  const bar = $('battle-shot-bar');
+  if (!bar || !battle) return;
+  bar.innerHTML = '';
+
+  const ownedShots = SWORDS.filter((s) => state.ownedSwords.includes(s.id));
+  ownedShots.forEach((shot) => {
+    const isMatch = isShotEffective(shot, battle.biome.id);
+    const dmg = getShotDamageForBiome(shot, battle.biome.id);
+    const isActive = shot.id === state.swordId;
+    const btn = document.createElement('button');
+    btn.className = `shot-chip${isActive ? ' active' : ''}${isMatch ? ' is-match' : ''}`;
+    btn.textContent = `${shot.emoji} ${shot.name} (${dmg}${isMatch ? '★' : ''})`;
+    btn.title = isMatch
+      ? `Topic Match! ${dmg} DMG in ${battle.biome.name}`
+      : `${dmg} DMG (Best for ${shot.matchLabel})`;
+    btn.addEventListener('click', () => {
+      if (state.swordId === shot.id) return;
+      state.swordId = shot.id;
+      audio.playClick();
+      saveState();
+      renderMap();
+      renderBattleShotBar();
+    });
+    bar.appendChild(btn);
+  });
 }
 
 function nextQuestion() {
@@ -619,8 +660,10 @@ function handleAnswer(selectedIndex) {
     battle.streak += 1;
     battle.correctCount += 1;
     const sword = getSword();
+    const isMatch = isShotEffective(sword, battle.biome.id);
+    const baseDmg = getShotDamageForBiome(sword, battle.biome.id);
     const isCrit = battle.streak >= 3;
-    const dmg = isCrit ? sword.dmg * 2 : sword.dmg;
+    const dmg = baseDmg + (isCrit ? 1 : 0);
 
     battle.monsterHp -= dmg;
     const rematchBonus = wasRematch ? 2 : 0;
@@ -628,23 +671,25 @@ function handleAnswer(selectedIndex) {
     battle.earnedXP += isCrit ? 14 : 10;
 
     triggerAnim(heroSprite, 'anim-attack-right');
-    spawnProjectile(sword.color, isCrit);
+    spawnProjectile(sword.color, isCrit || isMatch);
     triggerAnim(monsterSprite, 'anim-hit');
     if (isCrit) {
       audio.playCrit();
       triggerAnim(arena, 'anim-arena-shake');
       spawnParticles('monster', sword.color, 14);
-      spawnFloatingText('monster', `EX -${dmg}!`, 'crit');
-      $('battle-callout').textContent = battle.monsterHp <= 0 ? '🏆 A KNOCKOUT!' : '💥 EX SHOT!';
+      spawnFloatingText('monster', isMatch ? `MATCH EX -${dmg}!` : `EX -${dmg}!`, 'crit');
+      $('battle-callout').textContent = battle.monsterHp <= 0 ? '🏆 A KNOCKOUT!' : isMatch ? '🎯 MATCH + EX!' : '💥 EX SHOT!';
     } else {
       audio.playHit();
       spawnParticles('monster', sword.color, 10);
-      spawnFloatingText('monster', `-${dmg} HP`);
+      spawnFloatingText('monster', isMatch ? `MATCH -${dmg}!` : `-${dmg} HP`, isMatch ? 'crit' : '');
       $('battle-callout').textContent = battle.monsterHp <= 0
         ? '🏆 A KNOCKOUT!'
-        : wasRematch
-          ? '🔄 REMATCH WON!'
-          : '💥 WALLOP!';
+        : isMatch
+          ? '🎯 TOPIC MATCH!'
+          : wasRematch
+            ? '🔄 REMATCH WON!'
+            : '💥 WALLOP!';
     }
 
     if (battle.monsterHp <= 0) {
@@ -655,11 +700,11 @@ function handleAnswer(selectedIndex) {
     }
 
     factPanel.classList.remove('wrong-fact');
-    const extraTag = justMastered
-      ? ' • ⭐ MASTERED!'
-      : wasRematch
-        ? ' • 🔄 REMATCH BONUS +2 🪙!'
-        : '';
+    const tags = [];
+    if (isMatch) tags.push(`🎯 TOPIC MATCH (${baseDmg} DMG)`);
+    if (justMastered) tags.push('⭐ MASTERED!');
+    if (wasRematch) tags.push('🔄 REMATCH BONUS +2 🪙!');
+    const extraTag = tags.length ? ` • ${tags.join(' • ')}` : '';
     $('fact-header').textContent = isCrit
       ? `💥 EX SHOT (-${dmg} HP)${extraTag}`
       : `👉 BULLSEYE (-${dmg} HP)${extraTag}`;
@@ -825,13 +870,14 @@ function renderForge() {
   const container = $('forge-sections');
   container.innerHTML = '';
 
-  // Finger-Gun Shots
-  container.appendChild(createForgeGroup('👉 Finger-Gun Shots (More Damage)', SWORDS, (item) => {
+  // Finger-Gun Shots (Topic Match!)
+  container.appendChild(createForgeGroup('👉 Finger-Gun Shots (Pick the Best Shot for Each Topic!)', SWORDS, (item) => {
     const owned = state.ownedSwords.includes(item.id);
     const equipped = state.swordId === item.id;
     return {
       owned,
-      stat: `Power: ${item.dmg} DMG`,
+      stat: `Base: ${item.dmg} DMG`,
+      matchInfo: `★ ${item.matchDmg} DMG vs ${item.matchLabel}`,
       btnLabel: equipped ? 'Equipped' : owned ? 'Equip' : `Buy (🪙 ${item.cost})`,
       disabled: equipped || (!owned && state.emeralds < item.cost),
       onClick: () => {
@@ -846,6 +892,7 @@ function renderForge() {
         renderHUD();
         renderMap();
         renderForge();
+        if (battle) renderBattleShotBar();
       },
     };
   }));
@@ -916,6 +963,7 @@ function createForgeGroup(title, items, mapItem) {
     card.innerHTML = `
       <div class="forge-item-name">${item.emoji} ${item.name}</div>
       <div class="forge-item-stat">${info.stat}</div>
+      ${info.matchInfo ? `<div class="forge-item-match">${info.matchInfo}</div>` : ''}
     `;
     const btn = document.createElement('button');
     btn.className = `pixel-btn small-btn ${info.owned ? 'green-btn' : 'amber-btn'}`;

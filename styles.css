@@ -709,8 +709,61 @@ body {
   display: flex;
   gap: 10px;
   justify-content: center;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
   flex-wrap: wrap;
+}
+
+.battle-shot-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.shot-chip {
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 900;
+  color: #e2e8f0;
+  background: #1a2230;
+  border: 2px solid #475569;
+  border-radius: 999px;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: transform 0.08s, border-color 0.12s, background 0.12s;
+}
+
+.shot-chip:hover {
+  border-color: #93c5fd;
+}
+
+.shot-chip.active {
+  background: #0f3a5c;
+  border-color: #38bdf8;
+  color: #fff;
+}
+
+.shot-chip.is-match {
+  border-color: #facc15;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.35);
+}
+
+.shot-chip.active.is-match {
+  background: #422006;
+  border-color: #fde047;
+  color: #fef08a;
+}
+
+.forge-item-match {
+  font-size: 0.78rem;
+  font-weight: 900;
+  color: #fde047;
+  background: rgba(250, 204, 21, 0.12);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  border-radius: 6px;
+  padding: 3px 6px;
 }
 
 /* QUESTION PANEL */

@@ -907,16 +907,16 @@ export const BIOMES = [
   },
 ];
 
-// Finger-Gun Shots (IDs preserved for save compatibility)
+// Finger-Gun Shots: gentle base damage + strong Topic Match bonus (IDs preserved for save compatibility)
 export const SWORDS = [
-  { id: 'wood', name: 'Peashooter', dmg: 1, cost: 0, color: '#38bdf8', emoji: '💙' },
-  { id: 'stone', name: 'Spread Shot', dmg: 2, cost: 20, color: '#ef4444', emoji: '🔺' },
-  { id: 'iron', name: 'Chaser Shot', dmg: 3, cost: 45, color: '#4ade80', emoji: '💚' },
-  { id: 'gold', name: 'Lobber Shot', dmg: 4, cost: 80, color: '#a855f7', emoji: '🟣' },
-  { id: 'diamond', name: 'Charge Shot', dmg: 6, cost: 130, color: '#f97316', emoji: '🔥' },
-  { id: 'star', name: 'Roundabout EX', dmg: 9, cost: 200, color: '#22d3ee', emoji: '🌀' },
-  { id: 'crackshot', name: 'Crackshot', dmg: 12, cost: 290, color: '#f43f5e', emoji: '🎯' },
-  { id: 'converge', name: 'Converge Super', dmg: 16, cost: 400, color: '#fde047', emoji: '⚡' },
+  { id: 'wood',      name: 'Peashooter',     dmg: 1, matchDmg: 2, bonusBiomes: ['forest'],  matchLabel: '🌻 Animals & Nature',   cost: 0,   color: '#38bdf8', emoji: '💙' },
+  { id: 'stone',     name: 'Spread Shot',    dmg: 1, matchDmg: 3, bonusBiomes: ['volcano'], matchLabel: '🐉 Earth & Volcanoes',  cost: 20,  color: '#ef4444', emoji: '🔺' },
+  { id: 'iron',      name: 'Chaser Shot',    dmg: 1, matchDmg: 3, bonusBiomes: ['dino'],    matchLabel: '🎪 Dinosaurs & Fossils',cost: 45,  color: '#4ade80', emoji: '💚' },
+  { id: 'gold',      name: 'Lobber Shot',    dmg: 1, matchDmg: 3, bonusBiomes: ['storm'],   matchLabel: '🚂 Weather & Forces',   cost: 80,  color: '#a855f7', emoji: '🟣' },
+  { id: 'diamond',   name: 'Charge Shot',    dmg: 2, matchDmg: 4, bonusBiomes: ['space'],   matchLabel: '🎲 Space & Planets',    cost: 120, color: '#f97316', emoji: '🔥' },
+  { id: 'star',      name: 'Roundabout EX',  dmg: 2, matchDmg: 4, bonusBiomes: ['ocean'],   matchLabel: '🏴‍☠️ Ocean Depths',       cost: 160, color: '#22d3ee', emoji: '🌀' },
+  { id: 'crackshot', name: 'Crackshot',      dmg: 2, matchDmg: 4, bonusBiomes: ['body'],    matchLabel: '🐝 Human Body',         cost: 210, color: '#f43f5e', emoji: '🎯' },
+  { id: 'converge',  name: 'Converge Super', dmg: 2, matchDmg: 5, bonusBiomes: ['coding'],  matchLabel: '🤖 Coding & Math',      cost: 260, color: '#fde047', emoji: '⚡' },
 ];
 
 // Cuphead Charms (IDs preserved for save compatibility)
