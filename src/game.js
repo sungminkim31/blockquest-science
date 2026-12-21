@@ -338,13 +338,17 @@ function renderMap() {
         ? `${mastery.grade === 'A+' ? '🏆' : '📝'} ${mastery.grade}`
         : '⚔️ Play!';
 
-    const rightStat = mastery.rematch > 0
-      ? `🔄 ${mastery.rematch} Rematch`
-      : mastery.learning > 0
-        ? `⚡ ${mastery.learning} Learning`
-        : mastery.grade === 'A+'
-          ? '🏆 100%'
-          : `${mastery.scorePct}%`;
+    const masteredBarPct = mastery.total > 0 ? Math.round((mastery.mastered / mastery.total) * 100) : 0;
+    const learningBarPct = mastery.total > 0 ? Math.round((mastery.learning / mastery.total) * 100) : 0;
+
+    const statusTags = [];
+    if (mastery.learning > 0) statusTags.push(`⚡ ${mastery.learning} Learning`);
+    if (mastery.rematch > 0) statusTags.push(`🔄 ${mastery.rematch} Rematch`);
+    const rightStat = statusTags.length > 0
+      ? statusTags.join(' • ')
+      : mastery.grade === 'A+'
+        ? '🏆 100%'
+        : `${mastery.scorePct}%`;
 
     const bestRun = state.bestRunGrades[biome.id];
     const bestRunTag = bestRun ? ` • Best Run: ${bestRun}` : '';
@@ -359,8 +363,9 @@ function renderMap() {
         <span>🧠 ${mastery.mastered}/${mastery.total} Mastered</span>
         <span>${rightStat}</span>
       </div>
-      <div class="biome-mastery-bar">
-        <div class="biome-mastery-fill" style="width: ${mastery.scorePct}%"></div>
+      <div class="biome-mastery-bar" title="Green: Mastered • Yellow: Learning">
+        <div class="biome-mastery-fill mastered-seg" style="width: ${masteredBarPct}%"></div>
+        <div class="biome-mastery-fill learning-seg" style="width: ${learningBarPct}%"></div>
       </div>
       <div class="biome-footer">
         <span>Boss: ${biome.monsters[biome.monsters.length - 1].name}${bestRunTag}</span>
